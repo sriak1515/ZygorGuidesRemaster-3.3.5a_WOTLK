@@ -5297,11 +5297,12 @@ function me:UpdateFrame(full,onupdate,nonsecure_only)
 
 										frame.lines[line].labelOffsetX = ZGV.ICON_INDENT
 										frame.lines[line].labelOffsetY = 0
-										self:ApplyGuideLineLabelLayout(frame.lines[line])
 										local style = journey and journey:GoalStyle(goal, firstAction, hasObjective)
 										local size = self.db.profile.fontsize
 										if style == "primary" then size = size + 2 end
 										if style == "coordinate" then size = round(self.db.profile.fontsecsize) end
+										if journey then frame.lines[line].labelOffsetY = -math.max(0, journey:IconHeight() - size) / 2 end
+										self:ApplyGuideLineLabelLayout(frame.lines[line])
 										frame.lines[line].label:SetFont(self:IsRemasterSkin() and "Fonts\\FRIZQT__.TTF" or FONT,size)
 										local text = self:IsRemasterSkin() and vellumText(goaltxt..link) or goaltxt..link
 										if style == "coordinate" then text = "|cff56442c"..text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "").."|r" end
@@ -6189,6 +6190,7 @@ function me:UpdateFrameCurrent(nonsecure_only)
 			self.actionsvisible = false
 		end
 
+		local journey = self.JourneyLayout and self.JourneyLayout:IsActive() and self.JourneyLayout
 		local compactInlineSize
 		local defaultInlineSize = math.max((self.db and self.db.profile and self.db.profile.fontsize or 11) + 4, 15)
 		if self.db
@@ -6205,7 +6207,9 @@ function me:UpdateFrameCurrent(nonsecure_only)
 			holder:SetWidth(size)
 			holder:SetHeight(size)
 			holder:ClearAllPoints()
-			if self.db
+			if journey then
+				journey:PositionIcon(holder, row, size)
+			elseif self.db
 			and self.db.profile
 			and self:IsRemasterSkin()
 			and self.db.profile.displaymode == "guide"
@@ -6301,6 +6305,8 @@ function me:UpdateFrameCurrent(nonsecure_only)
 						spec = self:GetGoalActionSpec(goal)
 						if spec and goal.buttonicon then
 							spec.icon = goal.buttonicon
+						elseif journey and spec and spec.kind == "talk" and goal.action == "talk" then
+							spec.icon = journey.talkButtonIcon
 						end
 						if spec and (spec.kind == "talk" or spec.kind == "kill") then
 							if inlineSeenActionSignatures[spec.signature] then
@@ -6436,6 +6442,7 @@ function me:UpdateFrameCurrent(nonsecure_only)
 					and "Interface\\AddOns\\ZygorGuidesViewerRM\\Skins\\route-marker-loop.tga"
 					or "Interface\\AddOns\\ZygorGuidesViewerRM\\Skins\\route-marker-arrowup.tga"
 				local function set_goal_icon(defaultIndex,desaturate)
+					if journey and journey:UseActionIcon(icon, goal, status) then return end
 					if is_routegoal and status~="complete" then
 						icon:SetTexture(route_icon)
 						icon:SetTexCoord(0,1,0,1)
@@ -6506,7 +6513,7 @@ function me:UpdateFrameCurrent(nonsecure_only)
 					back:SetVertexColor(fromRGBA(self:GetEffectiveGoalColors().goalbackimpossible))
 
 				elseif status=="obsolete" then
-					
+					if journey then set_goal_icon(actionicon[goal.action],true) end
 					--icon:SetIcon(actionicon[goal.action])
 					--icon:SetDesaturated(false)
 					back:SetVertexColor(fromRGBA(self:GetEffectiveGoalColors().goalbackobsolete))
@@ -6530,7 +6537,9 @@ function me:UpdateFrameCurrent(nonsecure_only)
 				icon:SetWidth(iconsize)
 				icon:SetHeight(iconsize)
 				icon:ClearAllPoints()
-				if compactSingleStep then
+				if journey then
+					journey:PositionIcon(icon, line, iconsize)
+				elseif compactSingleStep then
 					icon:SetPoint("TOPLEFT", line, "TOPLEFT", 0, 0)
 				else
 					icon:SetPoint("LEFT", line, "LEFT", 0, 0)

@@ -98,3 +98,23 @@ end
 function J:TextIndent()
  return self:IconHeight() + 4
 end
+
+local actionIcons = {talk = 0, accept = 1, turnin = 2, ["goto"] = 3}
+local actionAtlas = ZGV.DIR.."\\Skin\\journey-actions.tga"
+J.talkButtonIcon = {file = actionAtlas, coords = {0, 0.25, 0, 1}}
+
+function J:UseActionIcon(icon, goal, status)
+ local cell = actionIcons[goal.action]
+ if cell == nil or goal.routegroup or status == "complete" or status == "obsolete" then return end
+ icon:SetTexture(actionAtlas)
+ icon:SetTexCoord(cell / 4, (cell + 1) / 4, 0, 1)
+ icon:SetDesaturated(false)
+ icon:SetVertexColor(1, 1, 1, status == "impossible" and 0.65 or 1)
+ return true
+end
+
+function J:PositionIcon(icon, row, size)
+ local fontSize = select(2, row.label:GetFont()) or ZGV.db.profile.fontsize
+ local slot = self:IconHeight()
+ icon:SetPoint("LEFT", row, "TOPLEFT", (slot - size) / 2, -math.max(slot, fontSize) / 2)
+end
