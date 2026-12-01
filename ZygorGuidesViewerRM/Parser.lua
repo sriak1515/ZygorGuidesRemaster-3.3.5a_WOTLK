@@ -1233,6 +1233,7 @@ function me:ParseEntry(text)
 				end
 			elseif cmd=="click" then
 				goal.action = goal.action or "goal"
+				goal.clickobject = true
 				local name,nid = self:ParseID(params:gsub("%+$",""))
 				goal.target = name
 				goal.targetid = nid
