@@ -99,18 +99,81 @@ function J:TextIndent()
  return self:IconHeight() + 4
 end
 
-local actionIcons = {talk = 0, accept = 1, turnin = 2, ["goto"] = 3}
+local actionIcons = {
+ talk = 0, accept = 1, turnin = 2, ["goto"] = 3,
+ kill = 4, from = 4, get = 5, collect = 5, goldcollect = 5, buy = 5,
+ confirm = 7, home = 9, fpath = 10,
+}
 local actionAtlas = ZGV.DIR.."\\Skin\\journey-actions.tga"
-J.talkButtonIcon = {file = actionAtlas, coords = {0, 0.25, 0, 1}}
+local hoverTexture = ZGV.DIR.."\\Skin\\journey-hover.tga"
+
+local function atlasIcon(cell)
+ local x, y = cell % 4 / 4, math.floor(cell / 4) / 4
+ return {file = actionAtlas, coords = {x, x + 0.25, y, y + 0.25}}
+end
+
+local function subjectIcon(goal)
+ local item = goal.useitemid or goal.useitem or goal.itemid or goal.item
+ if not item and (actionIcons[goal.action] == 5 or goal.action == "trash") then
+  item = goal.targetid or goal.target
+ end
+ if item then return (GetItemIcon and GetItemIcon(item)) or select(10, GetItemInfo(item)) end
+ local spell = goal.castspellid or goal.castspell or goal.recipeid
+ if spell then return select(3, GetSpellInfo(spell)) end
+end
+
+function J:InlineIcon(spec, goal, status)
+ if spec.kind == "item" or spec.kind == "spell" then return subjectIcon(goal) end
+ local cell = actionIcons[spec.kind]
+ if spec.kind == "script" then cell = 13 end
+ if cell then return atlasIcon(status == "complete" and 8 or cell) end
+end
 
 function J:UseActionIcon(icon, goal, status)
- local cell = actionIcons[goal.action]
- if cell == nil or goal.routegroup or status == "complete" or status == "obsolete" then return end
- icon:SetTexture(actionAtlas)
- icon:SetTexCoord(cell / 4, (cell + 1) / 4, 0, 1)
- icon:SetDesaturated(false)
- icon:SetVertexColor(1, 1, 1, status == "impossible" and 0.65 or 1)
- return true
+ local art
+ if status == "complete" then
+  art = atlasIcon(8)
+ elseif goal.routegroup then
+  art = atlasIcon(goal.routekind == "loop" and 12 or 11)
+ else
+  art = subjectIcon(goal) or atlasIcon(goal.action == "goal" and goal.clickobject and 6 or actionIcons[goal.action]
+      or (goal.script and 13) or (goal.action and 14 or 15))
+ end
+ icon:SetTexture(type(art) == "table" and art.file or art)
+ if type(art) == "table" then
+  icon:SetTexCoord(unpack(art.coords))
+ else
+  icon:SetTexCoord(0, 1, 0, 1)
+ end
+ icon:SetDesaturated(status == "obsolete")
+ icon:SetVertexColor(1, 1, 1, (status == "impossible" or status == "obsolete") and 0.65 or 1)
+end
+
+function J:StyleInlineButton(button, active, secure)
+ if (button.journeyStyle or false) == active then return end
+ button.journeyStyle = active or nil
+ if secure then
+  if not button.journeyHighlight then
+   button.journeyHighlight = button:CreateTexture(nil, "HIGHLIGHT")
+   button.journeyHighlight:SetTexture(hoverTexture)
+   button.journeyHighlight:SetAllPoints(button)
+   button.defaultHighlight = button:GetHighlightTexture()
+  end
+  if active then
+   button:SetHighlightTexture(button.journeyHighlight, "BLEND")
+  else
+   button:SetHighlightTexture(button.defaultHighlight, "ADD")
+  end
+  return
+ end
+ local alpha = active and 0 or 1
+ button:GetNormalTexture():SetAlpha(alpha)
+ button:GetPushedTexture():SetAlpha(alpha)
+ button:GetHighlightTexture():SetAlpha(alpha)
+ local inset = active and 1 or 2
+ button.icon:ClearAllPoints()
+ button.icon:SetPoint("TOPLEFT", button.overlay, "TOPLEFT", inset, -inset)
+ button.icon:SetPoint("BOTTOMRIGHT", button.overlay, "BOTTOMRIGHT", -inset, inset)
 end
 
 function J:PositionIcon(icon, row, size)

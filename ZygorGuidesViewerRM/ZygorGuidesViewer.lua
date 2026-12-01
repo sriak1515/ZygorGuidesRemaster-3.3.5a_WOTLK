@@ -1650,6 +1650,9 @@ do
 			if spec.macrotext then button:SetAttribute("macrotext", spec.macrotext) end
 			if spec.macro then button:SetAttribute("macro", spec.macro) end
 		end
+		if self.JourneyLayout then
+			self.JourneyLayout:StyleInlineButton(button, not not self.JourneyLayout:IsActive(), true)
+		end
 		button.actionSpec = spec
 		button.previewSubject = spec
 		button:Show()
@@ -5276,7 +5279,7 @@ function me:UpdateFrame(full,onupdate,nonsecure_only)
 									effective_tip = goal.routesharedtip
 								end
 								goal._display_tooltip = effective_tip
-								if goal==routefocus and goal.action~="goto" then
+								if goal==routefocus and goal.action~="goto" and not (journey and self.db.profile.goalicons) then
 									local routeicon = "Interface\\AddOns\\ZygorGuidesViewerRM\\Arrows\\Midnight\\arrow.tga"
 									local loopicon = "Interface\\Buttons\\UI-RefreshButton"
 									local iconpath = (goal.routekind=="loop") and loopicon or routeicon
@@ -6283,6 +6286,7 @@ function me:UpdateFrameCurrent(nonsecure_only)
 			if line.goal then
 
 				local goal = line.goal
+				local status, detail = goal:GetStatus()
 				local compactSingleStep = self.db
 					and self.db.profile
 					and self:IsRemasterSkin()
@@ -6305,8 +6309,8 @@ function me:UpdateFrameCurrent(nonsecure_only)
 						spec = self:GetGoalActionSpec(goal)
 						if spec and goal.buttonicon then
 							spec.icon = goal.buttonicon
-						elseif journey and spec and spec.kind == "talk" and goal.action == "talk" then
-							spec.icon = journey.talkButtonIcon
+						elseif journey and spec then
+							spec.icon = journey:InlineIcon(spec, goal, status) or spec.icon
 						end
 						if spec and (spec.kind == "talk" or spec.kind == "kill") then
 							if inlineSeenActionSignatures[spec.signature] then
@@ -6317,6 +6321,10 @@ function me:UpdateFrameCurrent(nonsecure_only)
 						end
 					end
 					if inlineEnabled and (spec or goal:IsActionable()) then
+						if self.JourneyLayout then
+							if action then self.JourneyLayout:StyleInlineButton(action, not not journey) end
+							if petaction then self.JourneyLayout:StyleInlineButton(petaction, not not journey) end
+						end
 						local actionIcon = action and (action.icon or (actname and _G[actname.."ActionIcon"]))
 						local petActionIcon = petaction and (petaction.icon or (actname and _G[actname.."PetActionIcon"]))
 
@@ -6436,13 +6444,12 @@ function me:UpdateFrameCurrent(nonsecure_only)
 					end
 				end
 
-				local status,detail = goal:GetStatus()
 				local is_routegoal = goal.routegroup
 				local route_icon = (goal.routekind=="loop")
 					and "Interface\\AddOns\\ZygorGuidesViewerRM\\Skins\\route-marker-loop.tga"
 					or "Interface\\AddOns\\ZygorGuidesViewerRM\\Skins\\route-marker-arrowup.tga"
 				local function set_goal_icon(defaultIndex,desaturate)
-					if journey and journey:UseActionIcon(icon, goal, status) then return end
+					if journey then return journey:UseActionIcon(icon, goal, status) end
 					if is_routegoal and status~="complete" then
 						icon:SetTexture(route_icon)
 						icon:SetTexCoord(0,1,0,1)
