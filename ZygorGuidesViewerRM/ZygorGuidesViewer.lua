@@ -2777,12 +2777,15 @@ function me:GetCompactGuideLayoutMetrics()
 		metrics.stepTopPadding = 3
 		metrics.stepBottomPadding = 3
 		metrics.compactTextInset = 6
-		if self.db.profile.showguideprogressbar ~= false then
+		metrics.iconHeight = math.max(fontsize + 1, 12)
+		if self.JourneyLayout and self.JourneyLayout:IsActive() then
+			metrics.compactTextInset = 2
+			metrics.iconHeight = self.JourneyLayout:IconHeight()
+		elseif self.db.profile.showguideprogressbar ~= false then
 			metrics.progressReserve = 14
 		end
 		metrics.progressBottomOffset = 6
 		metrics.lastLineReserve = 0
-		metrics.iconHeight = math.max(fontsize + 1, 12)
 		metrics.inlineButtonHeight = math.max(metrics.iconHeight + 2, 14)
 	end
 
@@ -2862,7 +2865,8 @@ function me:GetGuideStepContentWidth(frame)
 		if self.db.profile.displaymode == "guide" and not self.db.profile.showallsteps then
 			inset = (self:GetCompactGuideLayoutMetrics().compactTextInset or 0) * 2
 		end
-		return math.max(width - self.ICON_INDENT - inset, 1)
+		local indent = self.JourneyLayout and self.JourneyLayout:IsActive() and self.JourneyLayout:TextIndent() or self.ICON_INDENT
+		return math.max(width - indent - inset, 1)
 	end
 	return math.max(width - self.ICON_INDENT - 2 * self.STEPMARGIN_X, 1)
 end
@@ -2944,6 +2948,7 @@ function me:ApplyGuideLineLabelLayout(lineframe)
 		label:SetShadowOffset(0,0)
 	end
 	local x = lineframe.labelOffsetX or ZGV.ICON_INDENT
+	if x == ZGV.ICON_INDENT and self.JourneyLayout and self.JourneyLayout:IsActive() then x = self.JourneyLayout:TextIndent() end
 	local y = lineframe.labelOffsetY or 0
 	local rightInset = 0
 	if self.db
@@ -2975,6 +2980,9 @@ function me:GetCompactLineVisualHeight(stepdata, lineframe)
 	if not lineframe then return 0 end
 
 	local goal = lineframe.goal
+	if goal and self.JourneyLayout and self.JourneyLayout:IsActive() then
+		return self.JourneyLayout:IconHeight()
+	end
 	if goal and goal.routegroup and lineframe.icon and lineframe.icon.IsShown and lineframe.icon:IsShown() and lineframe.icon.GetHeight then
 		return lineframe.icon:GetHeight() or 0
 	end
@@ -3022,7 +3030,7 @@ function me:RelayoutRemasterCompactVisibleSteps()
 							or (lineframe.action and lineframe.action.IsShown and lineframe.action:IsShown())
 							or (lineframe.petaction and lineframe.petaction.IsShown and lineframe.petaction:IsShown())
 						local lineheight
-						if hasVisibleInlineControl then
+						if hasVisibleInlineControl or (self.JourneyLayout and self.JourneyLayout:IsActive()) then
 							lineheight = math.max((textheight or 0) + textpadding, self:GetCompactLineVisualHeight(stepdata, lineframe))
 						else
 							lineheight = (textheight or 0) + textpadding
@@ -3114,7 +3122,7 @@ function me:UpdateGuideProgressWidgets()
 	local bar = self.GuideProgressBar
 	if not bar then return end
 
-	local show = total > 0 and self.CurrentGuide and self.db and self.db.profile and self.db.profile.displaymode == "guide" and self.db.profile.showguideprogressbar ~= false
+	local show = not (self.JourneyLayout and self.JourneyLayout:IsActive()) and total > 0 and self.CurrentGuide and self.db and self.db.profile and self.db.profile.displaymode == "guide" and self.db.profile.showguideprogressbar ~= false
 	local stepframe = self:GetGuideProgressAnchorStepFrame()
 	if not show or not stepframe or not stepframe:IsShown() then
 		bar:Hide()
@@ -3241,10 +3249,12 @@ function me:UpdateRemasterHeader()
 			pcall(titleFS.SetText, titleFS, text or "")
 		end
 
-		local maxWidth = math.max(80, (header:GetWidth() or 0) - 140)
+		local compact = self.JourneyLayout and self.JourneyLayout:IsActive()
+		local maxWidth = math.max(compact and 1 or 80, (header:GetWidth() or 0) - (compact and 178 or 140))
 		titleFS:ClearAllPoints()
-		titleFS:SetPoint("CENTER", header, "CENTER", 0, 0)
-		titleFS:SetJustifyH("CENTER")
+		if compact then titleFS:SetPoint("LEFT", header, "LEFT", 5, 0)
+		else titleFS:SetPoint("CENTER", header, "CENTER", 0, 0) end
+		titleFS:SetJustifyH(compact and "LEFT" or "CENTER")
 		titleFS:SetJustifyV("MIDDLE")
 		titleFS:SetWidth(maxWidth)
 
@@ -3400,7 +3410,8 @@ function me:UpdateRemasterHeader()
 	elseif self.CurrentGuide and self.CurrentGuide.steps then
 		local total = #self.CurrentGuide.steps
 		local current = self.CurrentStepNum or 1
-		stepText = string.format("Step %d / %d", current, total)
+		local compact = self.JourneyLayout and self.JourneyLayout:IsActive()
+		stepText = string.format(compact and "%d / %d" or "Step %d / %d", current, total)
 	elseif self.CurrentGuide then
 		stepText = "Step ?"
 	else
@@ -3811,12 +3822,25 @@ function me:EnsureRemasterFrames()
 	end)
 	frames.lockButton = lockButton
 
+	local controls = CreateFrame("Button", "ZGVJourneyControlsButton", header)
+	styleButton(controls, "...", 20, 20)
+	controls:SetScript("OnClick", function() self.JourneyLayout:ToggleControls(frames) end)
+	controls:HookScript("OnEnter", function(button)
+		GameTooltip:SetOwner(button, "ANCHOR_TOP")
+		GameTooltip:SetText("Guide controls")
+		GameTooltip:Show()
+	end)
+	controls:HookScript("OnLeave", function() GameTooltip:Hide() end)
+	controls:Hide()
+	frames.journeyControls = controls
+
 	self.RemasterFrames = frames
 	return frames
 end
 
 local function LayoutRemasterFrames(frames, resizeup, showFooter, footerHeight)
 	if not frames or not frames.root or not frames.header or not frames.toolbar or not frames.content then return end
+	if ZGV.JourneyLayout and ZGV.JourneyLayout:Arrange(frames, resizeup) then return end
 	frames.header:ClearAllPoints()
 	frames.toolbar:ClearAllPoints()
 	frames.content:ClearAllPoints()
@@ -4837,7 +4861,8 @@ function me:UpdateLocking()
 		btn:SetNormalTexture(nil)
 		btn:SetPushedTexture(nil)
 		btn:SetHighlightTexture(nil)
-		btn:SetText(locked and "L" or "U")
+		local journey = self.JourneyLayout and self.JourneyLayout:IsActive()
+		btn:SetText(locked and (journey and "Unlock" or "L") or (journey and "Lock" or "U"))
 	end
 
 	if self.db.profile["showallsteps"] then
@@ -5196,6 +5221,9 @@ function me:UpdateFrame(full,onupdate,nonsecure_only)
 
 					local line=1
 					local maxlines = #frame.lines
+					local firstAction = true
+					local journey = self.JourneyLayout and self.JourneyLayout:IsActive() and self.JourneyLayout
+					local hasObjective = journey and journey:HasObjective(stepdata)
 
 					local showNumbers = self.db.profile.stepnumbers and not (self.CampaignNarration and self.CampaignNarration:HasCurrentGuide())
 					if stepdata.requirement or showNumbers then
@@ -5270,8 +5298,15 @@ function me:UpdateFrame(full,onupdate,nonsecure_only)
 										frame.lines[line].labelOffsetX = ZGV.ICON_INDENT
 										frame.lines[line].labelOffsetY = 0
 										self:ApplyGuideLineLabelLayout(frame.lines[line])
-										frame.lines[line].label:SetFont(self:IsRemasterSkin() and "Fonts\\FRIZQT__.TTF" or FONT,self.db.profile.fontsize)
-										frame.lines[line].label:SetText(indent..(self:IsRemasterSkin() and vellumText(goaltxt..link) or goaltxt..link))
+										local style = journey and journey:GoalStyle(goal, firstAction, hasObjective)
+										local size = self.db.profile.fontsize
+										if style == "primary" then size = size + 2 end
+										if style == "coordinate" then size = round(self.db.profile.fontsecsize) end
+										frame.lines[line].label:SetFont(self:IsRemasterSkin() and "Fonts\\FRIZQT__.TTF" or FONT,size)
+										local text = self:IsRemasterSkin() and vellumText(goaltxt..link) or goaltxt..link
+										if style == "coordinate" then text = "|cff56442c"..text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "").."|r" end
+										frame.lines[line].label:SetText(indent..text)
+										if style ~= "coordinate" then firstAction = false end
 										frame.lines[line].goal = goal
 									end
 									line=line+1
@@ -6517,6 +6552,9 @@ function me:UpdateFrameCurrent(nonsecure_only)
 						or (actionholder and actionholder:IsShown())
 					if not hasVisibleInlineControl and label and label.GetStringHeight then
 						local compactTextHeight = math.max((label:GetStringHeight() or 0), 1)
+						if self.JourneyLayout and self.JourneyLayout:IsActive() then
+							compactTextHeight = math.max(compactTextHeight, self:GetCompactLineVisualHeight(stepframe.step, line))
+						end
 						line:SetHeight(compactTextHeight)
 					end
 				end
@@ -7270,6 +7308,7 @@ function me:ApplyRemasterSkin(visualOnly)
 		applyButtonTheme(remasterFrames.settingsButton)
 		applyButtonTheme(remasterFrames.miniButton)
 		applyButtonTheme(remasterFrames.lockButton)
+		applyButtonTheme(remasterFrames.journeyControls)
 	end
 
 	local function hideTexture(name)
@@ -7637,7 +7676,8 @@ function me:ResizeFrame()
 		if ZygorGuidesViewerFrame and not ZygorGuidesViewerFrame:IsShown() then
 			return
 		end
-		local minHeight = self.db.profile.showallsteps and 220 or 118
+		local journey = self.JourneyLayout and self.JourneyLayout:IsActive()
+		local minHeight = self.db.profile.showallsteps and 220 or journey and MIN_HEIGHT or 118
 		if self.loading or (self.db.profile.displaymode == "guide" and (not self.CurrentGuide or not self.CurrentGuide.steps)) then
 			minHeight = math.max(minHeight, 146)
 		end
@@ -7669,6 +7709,7 @@ function me:ResizeFrame()
 						extra = headerh + toolbarh + footerh + topPad + headerToToolbar + toolbarToContent + bottomPad + scrollPad
 					end
 				end
+			if journey and self.RemasterFrames then extra = self.JourneyLayout:ChromeHeight(self.RemasterFrames) end
 			local height = contentHeight + extra
 			if height < MIN_HEIGHT then height = MIN_HEIGHT end
 			if height < minHeight then height = minHeight end
