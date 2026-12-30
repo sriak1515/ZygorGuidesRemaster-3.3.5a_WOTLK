@@ -12,6 +12,8 @@ local function GetFloorBounds()
 end
 
 function ZGV:GetCampaignDungeonWaypointMetrics(waypoint)
+	-- The corpse lookup moves the map until release; refreshing it here would fight that.
+	if UnitIsDeadOrGhost("player") then return end
 	local inInstance, instanceType = IsInInstance()
 	if not inInstance or instanceType ~= "party" or GetRealZoneText() ~= waypoint.localmapName then
 		return
