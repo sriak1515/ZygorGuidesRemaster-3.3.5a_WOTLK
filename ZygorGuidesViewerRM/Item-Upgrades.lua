@@ -1645,6 +1645,10 @@ function Upgrades:CreatePopup()
 
 	Upgrades.EquipPopup = ZGV.PopupHandler:NewPopup("ZygorItemPopup","gear")
 	local F = Upgrades.EquipPopup
+	-- Give gear prompts their own space beside the Journey and Story panels.
+	F:ClearAllPoints()
+	F:SetPoint("LEFT", UIParent, "LEFT", 24, 0)
+	F:SetClampedToScreen(true)
 
 	apply_flat_backdrop(F, { 0.07, 0.07, 0.08, 0.95 }, { 0.12, 0.12, 0.14, 0.90 })
 	F:SetBackdropColor(0.07, 0.07, 0.08, 0.95)
