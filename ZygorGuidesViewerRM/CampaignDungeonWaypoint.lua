@@ -1,7 +1,7 @@
 local ZGV = ZygorGuidesViewer
 local dungeonMaps = {
-	-- DungeonMap.dbc row 28. Extents are in yards, in map X/Y order.
-	wailingcavernsbarrens20_ = {width=1006.475, height=670.983},
+	-- Client patch-M: WorldMapArea row 749 and DungeonMap row 28.
+	wailingcaverns = {width=936.475, height=624.316},
 }
 
 local nextMapRefresh = 0
@@ -13,8 +13,7 @@ end
 
 function ZGV:GetCampaignDungeonWaypointMetrics(waypoint)
 	local inInstance, instanceType = IsInInstance()
-	local goal = waypoint.goal
-	if not inInstance or instanceType ~= "party" or not goal or GetRealZoneText() ~= goal.map then
+	if not inInstance or instanceType ~= "party" or GetRealZoneText() ~= waypoint.localmapName then
 		return
 	end
 

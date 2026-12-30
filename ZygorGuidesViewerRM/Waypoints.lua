@@ -957,11 +957,12 @@ me.WaypointFunctions['internal'] = {
 						or self.CurrentStep:GetTitle()
 						or (gmap and goal.x and ("%s %d,%d"):format(gmap,goal.x,goal.y))
 						or L['waypoint_step']:format(self.CurrentStepNum)
-					local way = self.Pointer:SetWaypoint (nil,goal.localmap and nil or gmap,goal.x,goal.y,{
+					local way = self.Pointer:SetWaypoint (nil,not goal.localmap and gmap or nil,goal.x,goal.y,{
 						title=waypointTitle,
 						titleloc=FormatWaypointLocation(goal, gmap),
 						goal=goal,
 						localmap=goal.localmap,
+						localmapName=goal.localmap and gmap or nil,
 						onminimap="always",
 						overworld=true
 					})
@@ -1016,8 +1017,8 @@ me.WaypointFunctions['internal'] = {
 					selected.titleloc = FormatWaypointLocation(preferredDisplayGoal, preferredDisplayGoal.map or (self.CurrentStep and self.CurrentStep.map) or GetRealZoneText())
 				end
 				-- Travel Advisor: when cross-zone, override arrow to point at transit location
-				local libRoverStarted = StartLibRoverPath(selected)
-				if crossZoneDest and not libRoverStarted and not (selected.goal and selected.goal.waypoint_notravel) then
+				local libRoverStarted = not selected.localmap and StartLibRoverPath(selected)
+				if crossZoneDest and not selected.localmap and not libRoverStarted and not (selected.goal and selected.goal.waypoint_notravel) then
 					local advice = GetTravelAdvice(crossZoneDest)
 					if advice and advice.zone and advice.x and advice.y then
 						-- Create a waypoint at the transit point (boat dock, zeppelin tower, portal)

@@ -894,6 +894,8 @@ function Pointer:CreateMapMarker (c,z,x,y,data)
 	local waypoint = self:GetMarker()
 	table.zygor_join(waypoint,{ c=c,z=z,x=x,y=y })
 	table.zygor_join(waypoint,data)
+	waypoint.localmap = data.localmap
+	waypoint.localmapName = data.localmapName
 	-- TODO: add callbacks for distance detection
 
 	waypoint.minimapFrame.waypoint = waypoint
@@ -2048,7 +2050,7 @@ function Pointer.ArrowFrame_OnUpdate(self,elapsed)
 		dist,x,y,localAngle = ZGV:GetCampaignDungeonWaypointMetrics(self.waypoint)
 		if not dist then self:Hide() return end
 	elseif self.waypoint.localmap then
-		if self.waypoint.goal and self.waypoint.goal.map ~= GetRealZoneText() then self:Hide() return end
+		if self.waypoint.localmapName ~= GetRealZoneText() then self:Hide() return end
 		dist,x,y,localAngle = GetLocalWaypointMetrics(self.waypoint)
 	elseif self.waypoint.c~=cc then
 		dist,x,y = 9999999,0,1000
