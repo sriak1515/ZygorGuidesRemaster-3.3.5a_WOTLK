@@ -1,4 +1,4 @@
-Place your guides in files Guide01.lua, Guide02.lua, ... in this directory, to have them auto-loaded on startup.
+Guide01.lua in this directory loads on startup. To load another guide file, place it here, add a matching <Script file="Guide02.lua"/> line to `Guides\Autoload.xml`, then restart the game.
 
 Optional leveling profile switch:
 - Default (recommended): `Leveling\ZygorGuidesAlliance.lua` (TrinityCore-oriented).
