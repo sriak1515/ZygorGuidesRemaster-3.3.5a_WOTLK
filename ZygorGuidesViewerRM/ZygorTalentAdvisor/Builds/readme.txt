@@ -3,10 +3,10 @@ Custom Talent Build Files
 You can add your own builds in this folder and keep core files untouched.
 
 Recommended workflow:
-1. Create one of these files in this folder:
-   build01.lua ... build10.lua
+1. Create a file in this folder, such as build01.lua, and add a matching
+   <Script file="build01.lua"/> line to Autoload.xml.
 2. Put one or more RegisterBuild() entries inside that file.
-3. Reload UI.
+3. Restart the game (a UI reload does not pick up new files).
 
 Build file skeleton:
 
