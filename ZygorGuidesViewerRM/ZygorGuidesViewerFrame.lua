@@ -738,6 +738,7 @@ local function SetRemasterChromeHidden(remasterFrames, hidden, force)
 	else
 		SetChromeElementState(header, true)
 		SetChromeElementState(toolbar, true)
+		if remasterFrames.journeyActive and not remasterFrames.journeyControlsOpen then toolbar:Hide() end
 		SetChromeElementState(separator, true)
 		SetChromeElementState(remasterFrames.headerTitle, true)
 		SetChromeElementState(remasterFrames.headerMeta, true)

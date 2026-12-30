@@ -47,6 +47,7 @@
 	<Script file="Goal.lua"/>
 	<Script file="Narration.lua"/>
 	<Script file="JourneyTitle.lua"/>
+	<Script file="JourneyLayout.lua"/>
 	<Script file="Wayfinder.lua"/>
 	<Script file="CampaignRoute.lua"/>
 	<Script file="RigState.lua"/>
