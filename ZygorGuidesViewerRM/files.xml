@@ -52,6 +52,7 @@
 	<Script file="RigState.lua"/>
 	<Include file="Data\data.xml"/>
 
+	<Script file="CampaignDungeonWaypoint.lua"/>
 	<Script file="Pointer.lua"/>
 	<Include file="PointerMarkerTemplates.xml" />
 
